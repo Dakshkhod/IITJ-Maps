@@ -2043,3 +2043,70 @@ input[type="checkbox"]:checked + .toggle-track .toggle-thumb { transform: transl
   0%, 100% { transform: scale(1); opacity: 1; }
   50%      { transform: scale(1.14); opacity: 0.7; }
 }
+
+
+/* Virtual tour card: bottom-left corner, above the scale bar. Opens the 3D campus game. */
+.tour-card {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 16px));
+  bottom: max(96px, calc(env(safe-area-inset-bottom, 0px) + 96px));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  animation: tour-in 0.4s ease-out 0.6s both;
+}
+.tour-card:hover { background: var(--surface); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.tour-card:active { transform: translateY(0); }
+.tour-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tour-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-inverse);
+}
+.tour-copy { display: flex; flex-direction: column; line-height: 1.25; }
+.tour-title { font-size: 13px; font-weight: 600; }
+.tour-sub { font-size: 11.5px; color: var(--text-secondary); }
+.tour-short { display: none; font-size: 12.5px; font-weight: 600; }
+.tour-arrow { flex-shrink: 0; color: var(--text-secondary); }
+.tour-card:hover .tour-arrow { color: var(--text-primary); }
+
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Phones: a compact pill so it never crowds the map. */
+@media (max-width: 767px) {
+  .tour-card { gap: 7px; padding: 5px 10px 5px 5px; border-radius: 999px; }
+  .tour-icon { width: 28px; height: 28px; border-radius: 999px; }
+  .tour-icon svg { width: 17px; height: 17px; }
+  .tour-copy { display: none; }
+  .tour-short { display: inline; }
+  .tour-arrow { width: 13px; height: 13px; }
+}
+
+/* Out of the way while navigating or while a panel covers the corner. */
+body.immersive-nav .tour-card,
+.app:has(#nav-panel:not(.hidden)) .tour-card,
+.app:has(#place-sheet:not(.hidden)) .tour-card,
+.app:has(#directions-panel:not(.hidden)) .tour-card { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card { animation: none; transition: none; }
+}

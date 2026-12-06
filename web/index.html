@@ -30,7 +30,7 @@
   <!-- Self-hosted fonts (no Google Fonts CDN). -->
   <link rel="stylesheet" href="/fonts/fonts.css?v=1">
 
-  <link rel="stylesheet" href="css/app.css?v=23">
+  <link rel="stylesheet" href="css/app.css?v=24">
   <link rel="stylesheet" href="css/diwali.css?v=3">
   <script src="js/diwali.js?v=3"></script>
 
@@ -260,6 +260,17 @@
       </button>
     </div>
 
+    <!-- Virtual tour: opens the 3D IITJ Campus Drive game in a new tab -->
+    <a id="virtual-tour" class="tour-card" href="https://iitj-campus-drive.vercel.app/" target="_blank" rel="noopener" aria-label="Take a virtual tour: explore IIT Jodhpur in 3D (opens in a new tab)">
+      <span class="tour-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg></span>
+      <span class="tour-copy">
+        <span class="tour-title">Take a virtual tour</span>
+        <span class="tour-sub">Walk, cycle or drive IITJ in 3D</span>
+      </span>
+      <span class="tour-short" aria-hidden="true">3D tour</span>
+      <svg class="tour-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </a>
+
     <!-- Layer Panel -->
     <div id="layer-panel" class="layer-panel hidden">
       <div class="layer-panel-title">Map Layers</div>
@@ -451,6 +462,10 @@
         <a class="menu-item" id="menu-share-location">
           <span class="menu-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>
           <span>Share My Location</span>
+        </a>
+        <a class="menu-item" id="menu-virtual-tour" href="https://iitj-campus-drive.vercel.app/" target="_blank" rel="noopener">
+          <span class="menu-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg></span>
+          <span>Virtual Tour (3D)</span>
         </a>
         <a class="menu-item" id="menu-about" href="about.html">
           <span class="menu-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
