@@ -6494,8 +6494,15 @@ var Landmarks3D = (() => {
     if (!_map) return;
     const tryAdd = (attempts = 0) => {
       if (!_map) return;
-      if (!_map.isStyleLoaded()) {
+      // Adding a source + symbol layer only needs the style JSON parsed, not
+      // every basemap tile loaded (isStyleLoaded waits for tiles, which can take
+      // >6 s on slow mobile networks — the poll used to give up and the map
+      // shipped with no building labels). Never give up silently: fall back to
+      // the next idle event.
+      const styleReady = _map.style && (_map.style._loaded || _map.isStyleLoaded());
+      if (!styleReady) {
         if (attempts < 120) setTimeout(() => tryAdd(attempts + 1), 50);
+        else _map.once('idle', () => tryAdd(0));
         return;
       }
       const data = getLabelGeoJSON();
