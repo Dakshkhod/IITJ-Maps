@@ -9048,6 +9048,33 @@
         "lat": 26.480113,
         "lng": 73.115326
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "curated_4",
+        "name": "CCTV Camera",
+        "category": "utility",
+        "description": "CCTV surveillance camera",
+        "keywords": [
+          "cctv",
+          "camera",
+          "surveillance",
+          "security camera"
+        ],
+        "source": "curated"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.11606,
+          26.47732
+        ]
+      },
+      "centroid": {
+        "lat": 26.47732,
+        "lng": 73.11606
+      }
     }
   ]
 }

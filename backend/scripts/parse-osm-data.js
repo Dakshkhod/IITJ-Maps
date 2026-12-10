@@ -575,6 +575,7 @@ function getHardcodedPlaces() {
     // offset from the building's own label; entrances.json routes it to the
     // Civil door with the floor attached.
     { name: "Training and Placement Office", category: "administrative", lat: 26.480113, lng: 73.115326, keywords: ["tpo", "t&p", "training and placement cell", "placement cell", "placement", "training", "career", "internship", "recruitment"], description: "Training & Placement Cell · 1st floor, Dept. Civil" },
+    { name: "CCTV Camera", category: "utility", lat: 26.47732, lng: 73.11606, keywords: ["cctv", "camera", "surveillance", "security camera"], description: "CCTV surveillance camera" },
   ].map((p, i) => ({
     type: 'Feature',
     properties: {

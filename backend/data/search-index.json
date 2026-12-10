@@ -2635,5 +2635,21 @@
     "lng": 73.115326,
     "source": "curated",
     "is_proposed": false
+  },
+  {
+    "id": "curated_4",
+    "name": "CCTV Camera",
+    "category": "utility",
+    "description": "CCTV surveillance camera",
+    "keywords": [
+      "cctv",
+      "camera",
+      "surveillance",
+      "security camera"
+    ],
+    "lat": 26.47732,
+    "lng": 73.11606,
+    "source": "curated",
+    "is_proposed": false
   }
 ]
