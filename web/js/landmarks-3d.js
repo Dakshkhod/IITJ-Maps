@@ -3977,7 +3977,7 @@ var Landmarks3D = (() => {
     return g;
   }
 
-  // SCHOOL OF AI & DATA SCIENCE — closed two-storey (G+1) sandstone ring
+  // SCHOOL OF DESIGN (formerly AI & Data Science) — closed two-storey (G+1) sandstone ring
   // around a central open courtyard, matching the drone reference photos.
   // The signature feature is the white concrete egg-crate PERGOLA that
   // projects forward over the entrance forecourt, carried on four tall
@@ -4108,7 +4108,7 @@ var Landmarks3D = (() => {
         const f2 = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.2, 0.1), WHITE);
         f2.position.set(sx, H*0.74, ez - 0.02); g.add(f2);
       }
-      // signage band ("SCHOOL OF AI & DATA SCIENCE" / foundation) at lintel
+      // signage band ("SCHOOL OF DESIGN" / foundation) at lintel
       const sgn = new THREE.Mesh(new THREE.BoxGeometry(ebw - 0.6, 0.7, 0.12), SIGN);
       sgn.position.set(0, H*0.5, ez + 0.02); g.add(sgn);
       // steps up to the doors
@@ -5277,12 +5277,12 @@ var Landmarks3D = (() => {
     },
 
     {
-      // School of AI & Data Science — closed two-storey sandstone courtyard
+      // School of Design (formerly AI & Data Science) — closed two-storey sandstone courtyard
       // ring with the signature white egg-crate pergola over the entrance.
       // bearingOffset = 90° points the mesh +Z front EAST, where the OSM
       // entrance node sits on the footprint (polygon 1412399752).
       id: 'aids-school-3d',
-      label: 'School of AI & Data Science',
+      label: 'School of Design',
       labelOffsetY: -0.5,
       labelOffsetY3d: -2.0,
       format: 'procedural',
