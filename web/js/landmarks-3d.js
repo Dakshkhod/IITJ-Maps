@@ -5533,7 +5533,11 @@ var Landmarks3D = (() => {
       return false;
     }
     const end = Math.min(_buildIndex + count, LANDMARKS.length);
-    for (; _buildIndex < end; _buildIndex++) _addLandmark(LANDMARKS[_buildIndex], _originMc);
+    for (; _buildIndex < end; _buildIndex++) {
+      // One failing builder must not stop the rest of the campus from building.
+      try { _addLandmark(LANDMARKS[_buildIndex], _originMc); }
+      catch (e) { console.warn(`[Landmarks3D:${LANDMARKS[_buildIndex].id}] build failed:`, e); }
+    }
     return _buildIndex < LANDMARKS.length;
   }
 
@@ -6400,6 +6404,8 @@ var Landmarks3D = (() => {
       // On the "lighter" tiers, collapse this building's many meshes into a few
       // merged draw calls (see _mergeGroupGeometry). Same look, far cheaper.
       if (window.PerfTier && PerfTier.mergeModels) _mergeGroupGeometry(group);
+      // File-based models arrive after the build loop's last repaint.
+      if (_visible && _map) _map.triggerRepaint();
     };
 
     if (cfg.format === 'procedural') {
@@ -6470,8 +6476,18 @@ var Landmarks3D = (() => {
     };
   }
 
+  // GLTFLoader is only fetched if a landmark actually uses that format.
+  const _NEEDS_GLTF = LANDMARKS.some(l => l.format === 'gltf' || l.format === 'glb');
+
   function _threeReady() {
-    return typeof THREE !== 'undefined' && THREE.OBJLoader && THREE.GLTFLoader;
+    return typeof THREE !== 'undefined' && !!THREE.OBJLoader && (!_NEEDS_GLTF || !!THREE.GLTFLoader);
+  }
+
+  // Adding sources/layers only needs the style JSON parsed. map.isStyleLoaded()
+  // also waits for every tile and GeoJSON source, so one slow basemap tile would
+  // hold the 3D models back indefinitely — never gate on it here.
+  function _styleReady() {
+    return !!(_map && _map.style && (_map.style._loaded || _map.isStyleLoaded()));
   }
 
   let _labelOpts = { satellite: false, dark: false, is3D: false, visible: true };
@@ -6494,18 +6510,12 @@ var Landmarks3D = (() => {
     if (!_map) return;
     const tryAdd = (attempts = 0) => {
       if (!_map) return;
-      // Adding a source + symbol layer only needs the style JSON parsed, not
-      // every basemap tile loaded (isStyleLoaded waits for tiles, which can take
-      // >6 s on slow mobile networks — the poll used to give up and the map
-      // shipped with no building labels). Never give up silently: fall back to
-      // the next idle event.
-      const styleReady = _map.style && (_map.style._loaded || _map.isStyleLoaded());
-      if (!styleReady) {
+      // Never give up silently: fall back to the next idle event.
+      if (!_styleReady()) {
         if (attempts < 120) setTimeout(() => tryAdd(attempts + 1), 50);
         else _map.once('idle', () => tryAdd(0));
         return;
       }
-      const data = getLabelGeoJSON();
       try {
         // Older builds used the same id for the GeoJSON source and symbol
         // layer ("landmark-labels"), which prevents glyphs from rendering.
@@ -6516,8 +6526,12 @@ var Landmarks3D = (() => {
           } catch (_) {}
         }
 
-        if (_map.getSource(LABEL_SRC_ID)) _map.getSource(LABEL_SRC_ID).setData(data);
-        else _map.addSource(LABEL_SRC_ID, { type: 'geojson', data });
+        // The label data never changes, so only create it when missing. This runs
+        // from the 'styledata' hook: a setData() here would fire 'styledata'
+        // again and loop every frame, leaving the style permanently "loading".
+        if (!_map.getSource(LABEL_SRC_ID)) {
+          _map.addSource(LABEL_SRC_ID, { type: 'geojson', data: getLabelGeoJSON() });
+        }
 
         const existing = _map.getStyle().layers.find(l => l.id === LABEL_LAYER_ID);
         if (existing && existing.source !== LABEL_SRC_ID) {
@@ -6653,7 +6667,7 @@ var Landmarks3D = (() => {
   // just flip visibility — no upload on that frame.
   function _warmLayerHidden() {
     if (_gpuWarmed || _visible || !_map) return;
-    if (!_map.isStyleLoaded()) { setTimeout(_warmLayerHidden, 150); return; }
+    if (!_styleReady()) { setTimeout(_warmLayerHidden, 150); return; }
     try {
       if (!_map.getLayer(LAYER_ID)) {
         _map.addLayer(_buildLayer());
@@ -6670,21 +6684,39 @@ var Landmarks3D = (() => {
   // on first entry into 3D, not on every page load — a big win for 2D-only
   // sessions. Self-hosted so no third-party CDN is contacted and the files fall
   // under our own CSP/HSTS. Idempotent; callbacks queue until the loaders are live.
-  const _THREE_SCRIPTS = [
-    { src: '/vendor/three/three.min.js?v=1' },
-    { src: '/vendor/three/OBJLoader.js?v=1' },
-    { src: '/vendor/three/GLTFLoader.js?v=1' },
+  const _THREE_CORE = '/vendor/three/three.min.js?v=1';
+  const _THREE_LOADERS = [
+    '/vendor/three/OBJLoader.js?v=1',
+    ...(_NEEDS_GLTF ? ['/vendor/three/GLTFLoader.js?v=1'] : []),
   ];
   let _threeLoadStarted = false;
+  let _threeRetryTimer = null;
+  let _threeRetryMs = 1000;
   const _threeReadyCbs = [];
 
-  function _injectScript({ src }) {
+  function _hintScripts(rel, srcs) {
+    for (const href of srcs) {
+      const l = document.createElement('link');
+      l.rel = rel;
+      l.as = 'script';
+      l.href = href;
+      document.head.appendChild(l);
+    }
+  }
+
+  // Pull the Three.js files into the HTTP cache at low priority without running
+  // them, so the first 3D tap doesn't wait on the download on any device tier.
+  function prefetch() {
+    if (!_threeReady() && !_threeLoadStarted) _hintScripts('prefetch', [_THREE_CORE, ..._THREE_LOADERS]);
+  }
+
+  function _injectScript(src) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = src;
       s.async = false;             // keep execution order deterministic
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error('failed to load ' + src));
+      s.onerror = () => { s.remove(); reject(new Error('failed to load ' + src)); };
       document.head.appendChild(s);
     });
   }
@@ -6694,14 +6726,25 @@ var Landmarks3D = (() => {
     if (onReady) _threeReadyCbs.push(onReady);
     if (_threeLoadStarted) return;
     _threeLoadStarted = true;
-    // three.min.js must execute before the loaders (they extend THREE).
-    _injectScript(_THREE_SCRIPTS[0])
-      .then(() => Promise.all([_injectScript(_THREE_SCRIPTS[1]), _injectScript(_THREE_SCRIPTS[2])]))
+    clearTimeout(_threeRetryTimer);
+    // three.min.js must execute before the loaders (they extend THREE), but the
+    // loaders can download alongside it.
+    const haveCore = typeof THREE !== 'undefined';
+    if (!haveCore) _hintScripts('preload', _THREE_LOADERS);
+    (haveCore ? Promise.resolve() : _injectScript(_THREE_CORE))
+      .then(() => Promise.all(_THREE_LOADERS.map(_injectScript)))
       .then(() => {
         prewarm();   // build the scene now that Three.js exists
         _threeReadyCbs.splice(0).forEach(cb => { try { cb(); } catch (_) {} });
       })
-      .catch((e) => { _threeLoadStarted = false; console.warn('[Landmarks3D] Three.js load failed:', e); });
+      .catch((e) => {
+        // Retry with backoff (1 s → 30 s) so a network blip doesn't leave 3D
+        // without its models until the user toggles it again.
+        _threeLoadStarted = false;
+        console.warn('[Landmarks3D] Three.js load failed, retrying:', e);
+        _threeRetryTimer = setTimeout(() => load(), _threeRetryMs);
+        _threeRetryMs = Math.min(_threeRetryMs * 2, 30000);
+      });
   }
 
   function init(map) {
@@ -6733,17 +6776,15 @@ var Landmarks3D = (() => {
         if (!_visible || pending) return;
         pending = true;
         const flush = () => {
-          if (!_map || !_map.isStyleLoaded()) { setTimeout(flush, 80); return; }
+          if (!_styleReady()) { setTimeout(flush, 80); return; }
           pending = false;
           if (!_visible) return;
-          if (_map.getLayer(LAYER_ID)) {
-            _raise();
-          } else {
-            try { _map.addLayer(_buildLayer()); }
+          if (!_map.getLayer(LAYER_ID)) {
+            if (!_threeReady()) return;   // load() will show() once it arrives
+            try { _map.addLayer(_buildLayer()); _map.triggerRepaint(); }
             catch (e) { console.warn('[Landmarks3D] addLayer failed:', e); }
           }
           _raise();
-          _map.triggerRepaint();
         };
         flush();
       });
@@ -6753,21 +6794,23 @@ var Landmarks3D = (() => {
   // Move the 3D layer and its labels to the very top of the stack.
   // setStyle() style-diff keeps custom layers but buries them under the
   // base raster; labels must stay above the 3D mesh so they are not hidden.
+  // No-op when the order is already right: moveLayer() fires 'styledata', whose
+  // hook calls back in here, so unconditional moves would loop every frame.
   function _raise() {
-    if (!_map) return;
-    if (_map.getLayer(LAYER_ID)) try { _map.moveLayer(LAYER_ID); } catch (_) {}
-    // In 3D, name/marker layers would otherwise draw under the building and
-    // landmark meshes, so lift them above — the same treatment landmark labels
-    // get below. moveLayer() raises to the very top each call, so these are
-    // listed bottom-to-top: area names, then building names, then POI markers.
-    if (_labelOpts.is3D) {
-      for (const id of ['areas-labels', 'buildings-labels', 'places-circles', 'places-labels']) {
-        if (_map.getLayer(id)) try { _map.moveLayer(id); } catch (_) {}
-      }
+    if (!_map || !_styleReady()) return;
+    // Bottom-to-top. In 3D, name/marker layers would otherwise draw under the
+    // building and landmark meshes, so lift them above: area names, then
+    // building names, then POI markers, then landmark labels.
+    const wanted = [
+      LAYER_ID,
+      ...(_labelOpts.is3D ? ['areas-labels', 'buildings-labels', 'places-circles', 'places-labels'] : []),
+      LABEL_LAYER_ID,
+    ].filter(id => _map.getLayer(id));
+    const top = _map.getLayersOrder().slice(-wanted.length);
+    if (wanted.every((id, i) => top[i] === id)) return;
+    for (const id of wanted) {
+      try { _map.moveLayer(id); } catch (_) {}
     }
-    try {
-      if (_map.getLayer(LABEL_LAYER_ID)) _map.moveLayer(LABEL_LAYER_ID);
-    } catch (_) {}
   }
 
   function getLabelGeoJSON() {
@@ -6807,7 +6850,7 @@ var Landmarks3D = (() => {
         _map.triggerRepaint();
         return;
       }
-      if (!_map.isStyleLoaded()) { setTimeout(tryAdd, 80); return; }
+      if (!_styleReady()) { setTimeout(tryAdd, 80); return; }
       try { _map.addLayer(_buildLayer()); }
       catch (e) { console.warn('[Landmarks3D] addLayer failed:', e); }
       _raise();
@@ -7077,7 +7120,7 @@ var Landmarks3D = (() => {
   return {
     init, load, show, hide, isVisible, listIds, replacedBuildingIds, setOpacity, getLandmarks,
     getLabelGeoJSON, landmarkLabelNames, labelLayerId: () => LABEL_LAYER_ID,
-    syncLabels, syncSceneLighting, raise: _raise, prewarm,
+    syncLabels, syncSceneLighting, raise: _raise, prewarm, prefetch,
     setCategoryHighlight, pulseCategoryHighlight, clearCategoryHighlight,
     _debugSceneStats,
   };

@@ -141,6 +141,8 @@ function canBackgroundPrewarm3D() {
 function scheduleLandmarks3DPrewarm() {
   if (_landmarks3dPrewarmScheduled || !canBackgroundPrewarm3D()) return;
   if (typeof Landmarks3D === 'undefined') return;
+  // Every tier gets the files into the HTTP cache: a download costs no frames.
+  Landmarks3D.prefetch();
   // Only flagship-tier devices pre-build + GPU-upload the 3D scene in the
   // background. On lower phones that background upload is what caused a 1–2s
   // stutter a few seconds after load, so they build 3D lazily on first tap.
@@ -148,10 +150,6 @@ function scheduleLandmarks3DPrewarm() {
   _landmarks3dPrewarmScheduled = true;
 
   const kick = () => {
-    if (!map?.isStyleLoaded()) {
-      map.once('sourcedata', kick);
-      return;
-    }
     Landmarks3D.init(map);
     Landmarks3D.load(() => {
       if (typeof Landmarks3D.prewarm === 'function') Landmarks3D.prewarm();
@@ -750,6 +748,11 @@ async function init() {
 
   map.on('error', (e) => console.error('MapLibre error:', e.error?.message || e));
 
+  // Phones drop the WebGL context when the app is backgrounded or memory runs
+  // low. MapLibre restores the context but not the buffers of what was already
+  // drawn, leaving a blank map, so rebuild the style from scratch.
+  map.on('webglcontextrestored', () => { applyMapStyle({ rebuild: true }); });
+
   if (window.PerfTier && typeof PerfTier.attachWatchdog === 'function') {
     PerfTier.attachWatchdog(map);
   }
@@ -1037,7 +1040,7 @@ function clearOverlayLayers() {
 }
 
 // Reload base map tiles and restore all overlay layers
-async function applyMapStyle() {
+async function applyMapStyle({ rebuild = false } = {}) {
   const savedCenter  = map.getCenter();
   const savedZoom    = map.getZoom();
   const savedPitch   = map.getPitch();
@@ -1114,7 +1117,10 @@ async function applyMapStyle() {
       }
     };
 
-    map.setStyle(getMapStyle());
+    map.setStyle(getMapStyle(), { diff: !rebuild });
+    // Removing the old style recycles its tile textures into MapLibre's pool. After
+    // a context loss those handles are dead, and reusing them paints garbage tiles.
+    if (rebuild && map.painter) map.painter._tileTextures = {};
     waitForStyle();
   });
 }
@@ -2373,6 +2379,8 @@ function toggle3D() {
 function showLandmarks3D() {
   if (typeof Landmarks3D === 'undefined') return;
   Landmarks3D.load(() => {
+    // The user may have left 3D (or gone to satellite) while it downloaded.
+    if (!is3D || isSatellite) return;
     Landmarks3D.init(map);
     syncLandmarkLabels();
     Landmarks3D.show();
