@@ -98,7 +98,19 @@ html, body {
 
 .splash-content { text-align: center; }
 
-.splash-logo { margin-bottom: 20px; }
+.splash-logo { margin-bottom: 24px; }
+
+/* The logo is dark blue, so it sits on its own light tile; the background colour
+   also holds the tile's place while the image loads. */
+.splash-logo img {
+  display: block;
+  width: min(208px, 56vw, 40vh);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 22%;
+  background: #fafafa;
+}
 
 .splash-title {
   font-size: 26px;

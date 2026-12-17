@@ -14,7 +14,13 @@
   <meta name="apple-mobile-web-app-title" content="IITJ Maps">
 
   <!-- PWA: installable via manifest + home-screen icons. There is no offline
-       service worker; app.js unregisters any left from an earlier version. -->
+       service worker; app.js unregisters any left from an earlier version.
+       Android picks the launcher icon and its opening-screen image separately,
+       from the "maskable" icons, taking the smallest declared size that is >=
+       83dp (launcher) or 128dp (opening screen). Both files are really 512px;
+       the extra sizes steer that choice: splash-512.png (Dharohar logo) claims
+       exactly 128dp at common screen densities, maskable-512.png (IITJ emblem)
+       claims everything just below. Keep the sizes and the order. -->
   <link rel="manifest" href="/manifest.webmanifest?v=2">
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -30,7 +36,7 @@
   <!-- Self-hosted fonts (no Google Fonts CDN). -->
   <link rel="stylesheet" href="/fonts/fonts.css?v=1">
 
-  <link rel="stylesheet" href="css/app.css?v=24">
+  <link rel="stylesheet" href="css/app.css?v=25">
   <link rel="stylesheet" href="css/diwali.css?v=3">
   <script src="js/diwali.js?v=3"></script>
 
@@ -43,11 +49,7 @@
   <div id="splash" class="splash">
     <div class="splash-content">
       <div class="splash-logo">
-        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-          <rect width="56" height="56" rx="16" fill="#fafafa"/>
-          <path d="M28 14C22.477 14 18 18.477 18 24C18 31 28 42 28 42C28 42 38 31 38 24C38 18.477 33.523 14 28 14Z" fill="#0a0a0a" fill-opacity="0.92"/>
-          <circle cx="28" cy="24" r="5" fill="#fafafa"/>
-        </svg>
+        <img src="/assets/dharohar-logo.webp?v=1" width="208" height="208" alt="IITJ Dharohar" fetchpriority="high">
       </div>
       <h1 class="splash-title">IITJ Maps</h1>
       <p class="splash-subtitle">Smart Campus Navigation</p>
