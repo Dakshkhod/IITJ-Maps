@@ -100,16 +100,13 @@ html, body {
 
 .splash-logo { margin-bottom: 24px; }
 
-/* The logo is dark blue, so it sits on its own light tile; the background colour
-   also holds the tile's place while the image loads. */
+/* Transparent logo, recoloured for the black splash (the original is dark navy). */
 .splash-logo img {
   display: block;
   width: min(208px, 56vw, 40vh);
   height: auto;
   aspect-ratio: 1;
   margin: 0 auto;
-  border-radius: 22%;
-  background: #fafafa;
 }
 
 .splash-title {
